@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>遠端螢幕監控 | Local PC Monitor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #00f2fe;
+            --secondary: #4facfe;
+            --bg: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text: #f8fafc;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(79, 172, 254, 0.15) 0, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(0, 242, 254, 0.1) 0, transparent 50%);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        header {
+            width: 100%;
+            padding: 2rem;
+            text-align: center;
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-weight: 600;
+            letter-spacing: -1px;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2.5rem;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .viewer-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: 1.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .screen-img {
+            width: 100%;
+            height: auto;
+            border-radius: 12px;
+            display: block;
+            background: #000;
+            transition: transform 0.3s ease;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.3);
+        }
+
+        .btn.active {
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            border: none;
+            color: #000;
+            font-weight: 600;
+        }
+
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #10b981;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            box-shadow: 0 0 10px #10b981;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.4; }
+            100% { opacity: 1; }
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 2rem;
+            opacity: 0.5;
+            font-size: 0.8rem;
+        }
+
+        .badge {
+            background: rgba(0, 242, 254, 0.1);
+            color: var(--primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 1px solid rgba(0, 242, 254, 0.2);
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Local PC Monitor</h1>
+    </header>
+
+    <div class="container">
+        <div class="viewer-card">
+            <img src="{{ url_for('video_feed') }}" alt="Screen View" class="screen-img" id="screen">
+            
+            <div class="controls" id="monitor-controls">
+                <!-- Monitor buttons will be injected here -->
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <div>
+                <span class="status-dot"></span>
+                LIVE STREAMING
+                <span class="badge">PRO</span>
+            </div>
+            <div>
+                SERVER IP: <strong>{{ ip }}</strong>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        &copy; 2026 Local PC Monitor Service | 所有權利保留
+    </footer>
+
+    <script>
+        async function loadMonitors() {
+            try {
+                const response = await fetch('/monitors');
+                const monitors = await response.json();
+                const container = document.getElementById('monitor-controls');
+                
+                // monitors[0] is usually the summary monitor in mss
+                // We show buttons starting from idx 1
+                monitors.forEach((m, i) => {
+                    if (i === 0) return; // Skip the aggregate monitor
+                    
+                    const btn = document.createElement('button');
+                    btn.className = 'btn' + (i === 1 ? ' active' : '');
+                    btn.innerHTML = `<span>🖥️</span> 螢幕 ${i} (${m.width}x${m.height})`;
+                    btn.onclick = () => switchMonitor(i, btn);
+                    container.appendChild(btn);
+                });
+            } catch (e) {
+                console.error("Failed to load monitors", e);
+            }
+        }
+
+        async function switchMonitor(idx, btn) {
+            try {
+                const response = await fetch(`/set_monitor/${idx}`);
+                const data = await response.json();
+                if (data.status === 'success') {
+                    // Update UI
+                    document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    
+                    // Force refresh image if needed (though MJPEG usually handles it)
+                    const img = document.getElementById('screen');
+                    img.src = '/video_feed?t=' + new Date().getTime();
+                }
+            } catch (e) {
+                alert("切換螢幕失敗");
+            }
+        }
+
+        window.onload = loadMonitors;
+    </script>
+</body>
+</html>
